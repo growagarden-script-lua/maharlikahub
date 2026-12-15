@@ -1,4 +1,4 @@
--- MAHARLIKAHUB Signature / UI-only development preview.
+-- RONAHUB Signature / UI-only development preview.
 -- No game remote calls, key handling, or webhook requests.
 return function(Library, Schema)
     local Players = game:GetService("Players")
@@ -31,7 +31,7 @@ return function(Library, Schema)
     local w = math.min(880,math.max(480,view.X-64))
     local h = math.min(560,math.max(320,view.Y-64))
     local window = Library:CreateWindow({
-        Title="MAHARLIKAHUB",Footer="UI LAB  /  SIGNATURE  /  LOCAL PREVIEW",
+        Title="RONAHUB",Footer="UI LAB  /  SIGNATURE  /  LOCAL PREVIEW",
         Size=UDim2.fromOffset(w,h),Center=true,AutoShow=true,Resizable=true,
         CornerRadius=8,Font=Enum.Font.GothamMedium,NotifySide="Right",
         ShowCustomCursor=false,Snapping=true,SnapDistance=18,AlwaysOnTop=true,
@@ -69,7 +69,97 @@ return function(Library, Schema)
         end))
     end
     local function notice(message)
-        Library:Notify({Title="MAHARLIKAHUB",Description=message,Time=3})
+        Library:Notify({Title="RONAHUB",Description=message,Time=3})
+    end
+    -- Default image is shipped with the UI package, not an image mockup.
+    local DEFAULT_BACKGROUND = "https://raw.githubusercontent.com/growagarden-script-lua/maharlikahub/refs/heads/main/assets/background.png"
+    local DEFAULT_NAME = "Seaside Couple (Default)"
+    local backgroundSources = {[DEFAULT_NAME]=DEFAULT_BACKGROUND}
+    local backgroundNames = {DEFAULT_NAME}
+    local backgroundDim = 42
+    local backgroundInput, backgroundDropdown, dimControl
+    local backgroundImage = Instance.new("ImageLabel")
+    backgroundImage.Name = "RonaDefaultBackground"
+    backgroundImage.Size = UDim2.fromScale(1,1)
+    backgroundImage.Position = UDim2.fromScale(0,0)
+    backgroundImage.BackgroundTransparency = 1
+    backgroundImage.ImageTransparency = backgroundDim/100
+    backgroundImage.ScaleType = Enum.ScaleType.Crop
+    backgroundImage.ZIndex = 0
+    backgroundImage.Active = false
+    backgroundImage.Selectable = false
+    backgroundImage.Visible = false
+    backgroundImage.Parent = main
+    local bgCorner = Instance.new("UICorner",backgroundImage)
+    bgCorner.CornerRadius = UDim.new(0,8)
+    local function refreshBackgroundPanels()
+        for _,obj in ipairs(main:GetDescendants()) do
+            if obj:IsA("Frame") and obj.Name == "GroupboxHolder" then
+                obj.BackgroundTransparency = backgroundImage.Visible and 0.32 or 0.06
+            end
+        end
+    end
+    local function setBackgroundDim(value)
+        backgroundDim = math.clamp(tonumber(value) or 42,10,85)
+        backgroundImage.ImageTransparency = backgroundDim/100
+    end
+    local function resolveBackground(value)
+        value = tostring(value or ""):match("^%s*(.-)%s*$")
+        if value:match("^%d+$") then return "rbxassetid://"..value end
+        if value:match("^rbxassetid://%d+$") then return value end
+        if not value:match("^https://") then error("Enter an HTTPS image URL or Roblox asset ID.",0) end
+        if type(getcustomasset)~="function" or type(writefile)~="function" then
+            error("URL backgrounds need local image asset support; use a Roblox image asset ID instead.",0)
+        end
+        local hash=0
+        for i=1,#value do hash=(hash*131+value:byte(i))%2147483647 end
+        local clean=value:match("^[^?]+") or value
+        local extension=clean:lower():match("%.(png)$") or clean:lower():match("%.(jpe?g)$")
+        if not extension then error("Use a direct PNG or JPG image URL.",0) end
+        local path="RONAHUB-background-"..tostring(hash).."."..extension
+        if type(isfile)~="function" or not isfile(path) then
+            local bytes=game:HttpGet(value)
+            if type(bytes)~="string" or #bytes<8 or #bytes>10000000 then error("Invalid or oversized image download.",0) end
+            if bytes:sub(1,8)~="\137PNG\13\10\26\10" and bytes:sub(1,3)~="\255\216\255" then
+                error("Downloaded file is not a PNG or JPEG image.",0)
+            end
+            writefile(path,bytes)
+        end
+        local asset=getcustomasset(path)
+        if type(asset)~="string" or asset=="" then error("Unable to register image asset.",0) end
+        return asset
+    end
+    local backgroundRequest=0
+    local function applyBackground(value,quiet)
+        backgroundRequest=backgroundRequest+1
+        local request=backgroundRequest
+        local ok,asset=pcall(resolveBackground,value)
+        if request~=backgroundRequest then return false end
+        if not ok then
+            warn("[RONAHUB Background] "..tostring(asset))
+            if not quiet then notice(tostring(asset)) end
+            return false
+        end
+        backgroundImage.Image=asset
+        backgroundImage.Visible=true
+        refreshBackgroundPanels()
+        if not quiet then notice("Background applied.") end
+        return true
+    end
+    local function clearBackground()
+        backgroundRequest=backgroundRequest+1
+        backgroundImage.Visible=false
+        backgroundImage.Image=""
+        refreshBackgroundPanels()
+        if backgroundInput then backgroundInput:SetValue("") end
+        if backgroundDropdown then backgroundDropdown:SetValue(nil) end
+    end
+    local function restoreBackground()
+        if backgroundInput then backgroundInput:SetValue(DEFAULT_BACKGROUND) end
+        if backgroundDropdown then backgroundDropdown:SetValue(DEFAULT_NAME) end
+        if dimControl then dimControl:SetValue(42) end
+        setBackgroundDim(42)
+        applyBackground(DEFAULT_BACKGROUND,false)
     end
     local function previewAction()
         notice("Layout preview only. No game action or external request was performed.")
@@ -109,7 +199,7 @@ return function(Library, Schema)
         assert(tabs[tab],"Unknown UI section: "..tostring(tab))
         return tabs[tab]:AddGroupbox({Name=name,IconName=icon,Side=side,Description=description,Collapsed=false})
     end
-    local overview=group("account","Your workspace","layout-dashboard",1,"MAHARLIKAHUB Signature")
+    local overview=group("account","Your workspace","layout-dashboard",1,"RONAHUB Signature")
     overview:AddLabel({Text="Welcome, "..(player and player.DisplayName or "Player"),Size=19,DoesWrap=true})
     overview:AddLabel("UI development build. All game actions are disconnected.",true)
     overview:AddDivider()
@@ -128,7 +218,7 @@ return function(Library, Schema)
         profile:AddLabel("Account age: "..player.AccountAge.." days")
     end
     local about=group("account","Build status","info",2)
-    about:AddLabel("Signature / UI preview 2.2",true)
+    about:AddLabel("Signature / UI preview 2.7",true)
     local coverage=about:AddLabel("Building controls...",true)
     about:AddLabel("No key system, live inventory or automation callbacks in this build.",true)
     local notif=group("webhook","Webhook setup","message-square",1,"Local preview inputs; do not enter real credentials")
@@ -184,7 +274,40 @@ return function(Library, Schema)
         local id="MHControl_"..n
         local info={};for k,v in pairs(c.info or {}) do info[k]=v end
         local kind=c.kind
-        if kind=="Label" then
+        if c.id=="PreviewBackgrounds" then
+            info.Values=backgroundNames;info.Default=DEFAULT_NAME;info.AllowNull=true
+            info.Callback=function(name)
+                local value=backgroundSources[name]
+                if value and backgroundInput then
+                    backgroundInput:SetValue(value)
+                    applyBackground(value,false)
+                end
+            end
+            backgroundDropdown=g:AddDropdown(id,info)
+        elseif c.id=="PreviewBackgroundInput" then
+            info.Default=DEFAULT_BACKGROUND
+            backgroundInput=g:AddInput(id,info)
+        elseif c.id=="PreviewDim" then
+            info.Default=42;info.Min=10;info.Max=85
+            info.Callback=setBackgroundDim
+            dimControl=g:AddSlider(id,info)
+        elseif kind=="Button" and c.text=="Apply" then
+            g:AddButton(c.text,function()
+                local value=backgroundInput and backgroundInput.Value or ""
+                if applyBackground(value,false) then
+                    local exists=false
+                    for _,v in pairs(backgroundSources) do if v==value then exists=true;break end end
+                    if not exists and backgroundDropdown then
+                        local label="Custom Background "..tostring(#backgroundNames)
+                        backgroundSources[label]=value
+                        table.insert(backgroundNames,label)
+                        backgroundDropdown:SetValues(backgroundNames)
+                    end
+                end
+            end)
+        elseif kind=="Button" and c.text=="Clear Background" then
+            g:AddButton(c.text,clearBackground)
+        elseif kind=="Label" then
             local label=c.text or ""
             if label=="Status: Idle" then label="Status: Preview" end
             g:AddLabel(label,c.wrap==true)
@@ -224,7 +347,7 @@ return function(Library, Schema)
             local ok,err=pcall(render,g,control)
             if ok then success=success+1 else
                 table.insert(failed,definition.Name.." / "..tostring(control.id or control.text)..": "..tostring(err))
-                warn("[MAHARLIKAHUB UI] "..failed[#failed])
+                warn("[RONAHUB UI] "..failed[#failed])
             end
         end
         -- Keep each page's first group expanded; collapse large secondary groups.
@@ -238,7 +361,7 @@ return function(Library, Schema)
     end})
     tools:AddButton({Text="Restore default appearance",Icon="palette",Func=function()
         if themeControl then themeControl:SetValue("Signature") else setTheme("Signature") end
-        window:SetCompact(false);resetScale()
+        window:SetCompact(false);resetScale();restoreBackground()
     end})
     tools:AddButton({Text="Close preview",Icon="x",DoubleClick=true,Func=function() Library:Unload() end})
     local xp=group("teamsTab","XP team","users",2,"Team selection preview")
@@ -246,9 +369,9 @@ return function(Library, Schema)
     xp:AddButton("Equip team",previewAction);xp:AddButton("Unequip team",previewAction)
     -- A compact branded launcher, draggable on touch or desktop.
     float=Instance.new("TextButton")
-    float.Name="MaharlikaSignatureLauncher";float.Size=UDim2.fromOffset(58,38);float.Position=UDim2.fromOffset(16,64)
+    float.Name="RonaSignatureLauncher";float.Size=UDim2.fromOffset(58,38);float.Position=UDim2.fromOffset(16,64)
     float.BackgroundColor3=Library.Scheme.MainColor;float.TextColor3=Library.Scheme.AccentColor
-    float.Text="MH";float.TextSize=17;float.Font=Enum.Font.GothamBold;float.AutoButtonColor=false
+    float.Text="RH";float.TextSize=17;float.Font=Enum.Font.GothamBold;float.AutoButtonColor=false
     float.ZIndex=50;float.Active=true;float.Parent=Library.ScreenGui
     local corner=Instance.new("UICorner",float);corner.CornerRadius=UDim.new(0,10)
     floatStroke=Instance.new("UIStroke",float);floatStroke.Color=Library.Scheme.AccentColor;floatStroke.Thickness=1.5
@@ -277,6 +400,9 @@ return function(Library, Schema)
     updateCount()
     coverage:SetText(string.format("%d groups / %d of %d schema controls created",groupCount,success,n))
     tabs.account:Show()
-    print(string.format("[MAHARLIKAHUB Signature] %d/%d controls created; %d errors. UI-only.",success,n,#failed))
+    task.defer(function()
+        if backgroundRequest==0 and backgroundImage.Parent then applyBackground(DEFAULT_BACKGROUND,false) end
+    end)
+    print(string.format("[RONAHUB Signature] %d/%d controls created; %d errors. UI-only.",success,n,#failed))
     return {Library=Library,Window=window,Errors=failed,Controls=success}
 end

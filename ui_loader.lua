@@ -1,12 +1,12 @@
--- MAHARLIKAHUB Signature UI-only preview entry.
+-- RONAHUB Signature UI-only preview entry.
 local BASE="https://raw.githubusercontent.com/growagarden-script-lua/maharlikahub/refs/heads/main/"
 local function getModule(filename)
     local ok,source=pcall(function() return game:HttpGet(BASE..filename) end)
-    assert(ok and type(source)=="string","[MAHARLIKAHUB UI] Download failed: "..filename)
+    assert(ok and type(source)=="string","[RONAHUB UI] Download failed: "..filename)
     local chunk,err=loadstring(source,"@"..filename)
-    assert(chunk,"[MAHARLIKAHUB UI] Compile failed: "..filename..": "..tostring(err))
+    assert(chunk,"[RONAHUB UI] Compile failed: "..filename..": "..tostring(err))
     local run,result=pcall(chunk)
-    assert(run,"[MAHARLIKAHUB UI] Module failed: "..filename..": "..tostring(result))
+    assert(run,"[RONAHUB UI] Module failed: "..filename..": "..tostring(result))
     return result
 end
 local schema=getModule("ui_schema.lua")
