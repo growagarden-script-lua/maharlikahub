@@ -1,15 +1,23 @@
-# MAHARLIKAHUB v1.2.0
+# MAHARLIKAHUB Signature — UI preview 2.0
 
-Independent native Roblox UI for a garden experience you own. No third-party protected code, credentials or verification bypass is included. This release uses a sidebar, nested tabs, two-column cards and a dark emerald palette based on the requested design reference. It is not a replacement client for Grow a Garden.
+A distinct graphite-and-champagne-gold UI for the existing visual review project. Uses the same supplied Obsidian Library.lua and retained ui_schema.lua; no protected program or authentication code is included.
 
-## Setup
+## Install
 
-Upload these files to the root of `growagarden-script-lua/maharlikahub`, branch `main`. The optional `loader.lua` keeps the existing GitHub base URL. For Roblox Studio, use the Rojo project or install the four ModuleScripts and studio LocalScript under StarterPlayerScripts, and `garden.server.lua` under ServerScriptService. Test using Play in your own place.
+1. Back up the existing repository, then replace `ui_loader.lua`, `ui_preview.lua`, `ui_schema.lua` and `Library.lua` at the root of `growagarden-script-lua/maharlikahub` (test branch recommended). Do not change the production loader or main script. The library and schema are unchanged copies of the previous preview.
+2. In an authorized compatible Luau test environment, use the same **UI preview** entry as before:
+   `loadstring(game:HttpGet("https://raw.githubusercontent.com/growagarden-script-lua/maharlikahub/refs/heads/main/ui_loader.lua"))()`
+   For a test branch, change both this URL and the BASE URL in ui_loader.lua to that branch. This entry is not a Roblox Studio-native LocalScript.
 
-## Functionality
+## What's different
 
-The included server supports session-only planting, watering, harvesting, selling, seeds, eggs, hatching, single pet equipment, training, feeding, mutations and a harvest reward. Optional UI automation toggles use only the included server's own validated actions, at a limited rate. The other reference sections are labeled as not implemented, with no pretend controls or calls to a third-party game's remotes.
+- Graphite background, champagne gold accent, neutral text, tighter radius, wider responsive desktop window (up to 880 × 560), resizable sidebar and subtle transitions.
+- Overview dashboard, quick access shortcuts, read-only profile and a preview switch counter.
+- Eight main sections: Overview, Garden, Hatchery, Pets, Trade, Events, Shop, Settings. Twelve subtabs.
+- Hatchery is separate from Pets, progression and utilities are separate, webhook controls are inside Settings > Notifications. Performance and startup preferences are in Settings > Session.
+- Signature, Midnight, Jade and Lavender palettes; UI scaling and centering; compact sidebar; reset preview switches; restore default appearance; close preview; draggable MH launcher.
+- All 311 existing schema declarations across 43 groups retained, with new navigation and clearer group names. Empty dynamic lists stay empty, because no live data is connected. Account key-entry controls intentionally replaced with local workspace/profile. No real key or webhook should be entered.
 
-The UI has six primary tabs: Pets, Gifting/Trading, Garden, Event, Shop and Settings, with subtabs and scrollable groupboxes. The M button reopens the window. The original v1.1 server protocol is retained.
+## Verification and boundaries
 
-No runtime testing in Roblox Studio was performed here. Do not include tokens, keys or session headers from unrelated scripts in the repository.
+The UI is a local review only. Game-related controls change preview state but do not trigger game actions or send network requests. Data is not persisted. The existing Obsidian library retains its upstream icon/image dependencies and executor-specific APIs. Review licenses and preserve attribution before redistribution. Roblox runtime and library compatibility have not been verified; a Luau compiler is not available in this environment. The loader, UI builder, and schema use standard Lua syntax and can be syntax-checked independently; the Obsidian library uses Luau-specific syntax. A diagnostic summary is printed if initialization completes. Do not treat this package as production automation.

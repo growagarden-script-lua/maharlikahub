@@ -1,4 +1,4 @@
--- Loads only the independent MAHARLIKAHUB visual preview.
+-- MAHARLIKAHUB Signature UI-only preview entry.
 local BASE="https://raw.githubusercontent.com/growagarden-script-lua/maharlikahub/refs/heads/main/"
 local function getModule(filename)
     local ok,source=pcall(function() return game:HttpGet(BASE..filename) end)

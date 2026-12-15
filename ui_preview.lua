@@ -1,111 +1,283 @@
--- Independent visual review entry. No authentication or game automation is invoked.
+-- MAHARLIKAHUB Signature / UI-only development preview.
+-- No game remote calls, key handling, or webhook requests.
 return function(Library, Schema)
     local Players = game:GetService("Players")
+    local UIS = game:GetService("UserInputService")
     local player = Players.LocalPlayer
-    local function notice(text) Library:Notify(text, 3) end
-    local function previewAction() notice("UI preview only — no game or network action was sent.") end
+    local rgb = Color3.fromRGB
+    local palettes = {
+        Signature = {rgb(19,20,24),rgb(30,31,37),rgb(232,193,112),rgb(56,57,64),rgb(245,242,233)},
+        Midnight = {rgb(14,21,32),rgb(24,34,48),rgb(110,173,244),rgb(44,57,76),rgb(235,243,255)},
+        Jade = {rgb(17,25,24),rgb(25,37,34),rgb(114,211,172),rgb(46,65,60),rgb(235,248,241)},
+        Lavender = {rgb(24,20,32),rgb(36,30,47),rgb(188,162,248),rgb(65,53,81),rgb(248,240,255)},
+    }
+    local paletteNames = {"Signature","Midnight","Jade","Lavender"}
+    local activeTheme = "Signature"
+    local float, floatStroke, themeLabel
+    local function setTheme(name)
+        local p = palettes[name]
+        if not p then return end
+        activeTheme = name
+        local s = Library.Scheme
+        s.BackgroundColor,s.MainColor,s.AccentColor,s.OutlineColor,s.FontColor = p[1],p[2],p[3],p[4],p[5]
+        s.Font = Font.fromEnum(Enum.Font.GothamMedium)
+        Library:UpdateColorsUsingRegistry()
+        if float then float.BackgroundColor3=p[2];float.TextColor3=p[3];floatStroke.Color=p[3] end
+        if themeLabel then themeLabel:SetText("Theme: "..name) end
+    end
+    setTheme(activeTheme)
     local camera = workspace.CurrentCamera
-    local view = camera and camera.ViewportSize or Vector2.new(1920,1080)
-    local compact = view.Y < 500 or view.X < 900
-    local w = compact and math.clamp(math.round(view.X * .86),560,700) or 700
-    local h = compact and math.clamp(math.round(view.Y * .84),340,425) or 430
-    local title = '<font color="#F2F6FF">MAHARLIKA</font><font color="#00E58A">HUB</font>'
-    local window = Library:CreateWindow({Title=title,Footer="MAHARLIKAHUB",Size=UDim2.fromOffset(w,h),Center=true,AutoShow=true,CornerRadius=12,Font=Enum.Font.GothamMedium,NotifySide="Right",ShowCustomCursor=true,Snapping=true,SnapDistance=15,AlwaysOnTop=true,ShowMobileButtons=false,Resizable=true,GlobalSearch=true,TabButtonsStyle={Gap=4,Padding=8,CornerRadius=9,Indicator=true,IndicatorWidth=3,IndicatorHeight=18}})
+    local view = camera and camera.ViewportSize or Vector2.new(1280,720)
+    local w = math.min(880,math.max(480,view.X-64))
+    local h = math.min(560,math.max(320,view.Y-64))
+    local window = Library:CreateWindow({
+        Title="MAHARLIKAHUB",Footer="UI LAB  /  SIGNATURE  /  LOCAL PREVIEW",
+        Size=UDim2.fromOffset(w,h),Center=true,AutoShow=true,Resizable=true,
+        CornerRadius=8,Font=Enum.Font.GothamMedium,NotifySide="Right",
+        ShowCustomCursor=false,Snapping=true,SnapDistance=18,AlwaysOnTop=true,
+        ShowMobileButtons=false,GlobalSearch=true,EnableSidebarResize=true,
+        MinSidebarWidth=154,SidebarCompactWidth=60,MinContainerWidth=256,
+        TabButtonsStyle={Gap=7,Padding=9,CornerRadius=8,Indicator=true,IndicatorWidth=3,IndicatorHeight=24},
+        Animations={ToggleWindow=true,TabSwitch=true,Groupbox=true,Dropdown=true,KeyPicker=true},
+        TabTransitionTime=.16,TabSwipeOffset=12,TabSwipeFrom="right"
+    })
     local main=window.MainFrame or Library.ScreenGui:FindFirstChild("Main")
     local function center()
         if main then main.AnchorPoint=Vector2.new(.5,.5);main.Position=UDim2.fromScale(.5,.5) end
     end
+    local manualScale=false
+    local compactOverride=nil
+    local scaleLabel
+    local function applyScale(value)
+        value=math.clamp(math.floor(tonumber(value) or 100),40,130)
+        Library:SetDPIScale(value)
+        center()
+        if scaleLabel then scaleLabel:SetText("UI scale: "..value.."%") end
+    end
     local function autoScale()
-        local v=workspace.CurrentCamera.ViewportSize
-        local target=115
-        if v.Y<450 then target=math.clamp(math.round(v.Y/420*100),82,105)
-        elseif v.Y<650 then target=math.clamp(math.round(v.Y/540*100),96,112)
-        elseif v.Y<900 then target=math.clamp(math.round(v.Y/740*100),104,116)
-        elseif v.Y>=1400 then target=130 end
-        local scale=math.clamp(math.min(target,math.floor(v.X*.94/w*100),math.floor(v.Y*.90/h*100)),60,130)
-        Library:SetDPIScale(scale);center();return scale
+        local v=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or view
+        local width=main and main.Size.X.Offset or w
+        local height=main and main.Size.Y.Offset or h
+        local value=math.floor(math.min(1,(v.X-20)/math.max(1,width),(v.Y-20)/math.max(1,height))*100)
+        applyScale(value)
+        return math.clamp(value,40,130)
     end
     autoScale()
-    local userScale=false
-    if camera then Library:GiveSignal(camera:GetPropertyChangedSignal("ViewportSize"):Connect(function() if not userScale then autoScale() end end)) end
-    -- Footer treatment matching the reference's left version pill and center label.
-    if main then
-        for _,label in ipairs(main:GetDescendants()) do
-            if label:IsA("TextLabel") and label.Text=="MAHARLIKAHUB" then
-                local footer=label.Parent
-                label.BackgroundColor3=Library.Scheme.MainColor;label.BackgroundTransparency=.45
-                label.Size=UDim2.fromOffset(172,20);label.AnchorPoint=Vector2.new(.5,.5);label.Position=UDim2.fromScale(.5,.5)
-                local corner=Instance.new("UICorner",label);corner.CornerRadius=UDim.new(0,9)
-                local stroke=Instance.new("UIStroke",label);stroke.Color=Library.Scheme.OutlineColor;stroke.Transparency=.45
-                local version=Instance.new("TextLabel",footer);version.BackgroundColor3=Library.Scheme.MainColor;version.BackgroundTransparency=.45;version.Text="v0.1.7";version.Font=Enum.Font.GothamBold;version.TextColor3=Color3.fromRGB(150,166,196);version.TextSize=10;version.Size=UDim2.fromOffset(52,18);version.Position=UDim2.new(0,14,.5,-9)
-                local vc=Instance.new("UICorner",version);vc.CornerRadius=UDim.new(0,8)
-                break
-            end
+    if window.SetSidebarWidth and w>=650 then window:SetSidebarWidth(190) end
+    if camera then
+        Library:GiveSignal(camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+            if not manualScale then autoScale() end
+        end))
+    end
+    local function notice(message)
+        Library:Notify({Title="MAHARLIKAHUB",Description=message,Time=3})
+    end
+    local function previewAction()
+        notice("Layout preview only. No game action or external request was performed.")
+    end
+    local tabs={}
+    local top={
+        {"account","Overview","layout-dashboard","Workspace and quick navigation",false},
+        {"gardenTab","Garden","sprout","Planting, harvest and inventory",true},
+        {"hatchingTab","Hatchery","egg","Egg setup, teams and hatch filters",false},
+        {"petsTab","Pets","paw-print","Teams, progression and pet tools",true},
+        {"giftingTradingTab","Trade","arrow-left-right","Gifts, trade and filters",false},
+        {"eventTab","Events","calendar-days","Seasonal activities and weather",true},
+        {"shopTab","Shop","shopping-bag","Seeds, gears, eggs and events",false},
+        {"settingsTab","Settings","settings","Appearance, session and notifications",true}
+    }
+    for i,t in ipairs(top) do
+        tabs[t[1]]=window:AddTab({Name=t[2],Icon=t[3],Description=t[4],Order=i,SubTabs=t[5]})
+    end
+    local subtabs={
+        {"gardenTab","plantTab","Planting","sprout",1},
+        {"gardenTab","fruitCollectionTab","Harvest","apple",2},
+        {"gardenTab","sellingTab","Selling","coins",3},
+        {"gardenTab","othersTab","Items","package-open",4},
+        {"petsTab","teamsTab","Teams","users",1},
+        {"petsTab","managerTab","Progression","trending-up",2},
+        {"petsTab","petTools","Utilities","wrench",3},
+        {"eventTab","weeklyEventsTab","Seasonal","calendar",1},
+        {"eventTab","weatherTab","Weather","cloud-sun",2},
+        {"settingsTab","generalTab","Appearance","palette",1},
+        {"settingsTab","serverTab","Session","server",2},
+        {"settingsTab","webhook","Notifications","bell",3}
+    }
+    for _,t in ipairs(subtabs) do
+        tabs[t[2]]=tabs[t[1]]:AddSubTab({Name=t[3],Icon=t[4],Order=t[5]})
+    end
+    local function group(tab,name,icon,side,description)
+        assert(tabs[tab],"Unknown UI section: "..tostring(tab))
+        return tabs[tab]:AddGroupbox({Name=name,IconName=icon,Side=side,Description=description,Collapsed=false})
+    end
+    local overview=group("account","Your workspace","layout-dashboard",1,"MAHARLIKAHUB Signature")
+    overview:AddLabel({Text="Welcome, "..(player and player.DisplayName or "Player"),Size=19,DoesWrap=true})
+    overview:AddLabel("UI development build. All game actions are disconnected.",true)
+    overview:AddDivider()
+    themeLabel=overview:AddLabel("Theme: "..activeTheme)
+    scaleLabel=overview:AddLabel("UI scale: "..math.floor(Library.DPIScale*100+.5).."%")
+    local selectedLabel=overview:AddLabel("Preview switches on: 0")
+    local quick=group("account","Quick access","compass",2,"Jump straight to a workspace")
+    for _,item in ipairs({{"Manage garden","plantTab","sprout"},{"Hatchery","hatchingTab","egg"},{"Pet progression","managerTab","trending-up"},{"Seasonal events","weeklyEventsTab","calendar"},{"Appearance","generalTab","palette"}}) do
+        local label,key,icon=item[1],item[2],item[3]
+        quick:AddButton({Text=label,Icon=icon,Func=function() tabs[key]:Show() end})
+    end
+    local profile=group("account","Player profile","user",1,"Local read-only information")
+    if player then
+        profile:AddLabel("Username: "..player.Name,true)
+        profile:AddLabel("Display name: "..player.DisplayName,true)
+        profile:AddLabel("Account age: "..player.AccountAge.." days")
+    end
+    local about=group("account","Build status","info",2)
+    about:AddLabel("Signature / UI preview 2.0",true)
+    local coverage=about:AddLabel("Building controls...",true)
+    about:AddLabel("No key system, live inventory or automation callbacks in this build.",true)
+    local notif=group("webhook","Webhook setup","message-square",1,"Local preview inputs; do not enter real credentials")
+    notif:AddInput("MHWebhookPreview",{Text="Discord Webhook",Default="",Placeholder="Example URL only",Finished=false})
+    notif:AddInput("MHMentionPreview",{Text="Mention",Default="",Placeholder="Example role ID",Finished=false})
+    notif:AddButton({Text="Preview test notification",Icon="bell",Func=function() notice("Sample notification — no webhook was sent.") end})
+    local alerts=group("webhook","Notification preferences","bell",2,"Select which notifications to preview")
+    local switches={}
+    local switchValues={}
+    local function updateCount()
+        local count=0
+        for _,value in pairs(switchValues) do if value then count=count+1 end end
+        selectedLabel:SetText("Preview switches on: "..count)
+    end
+    local function trackedToggle(g,id,info)
+        switchValues[id]=info.Default==true
+        info.Callback=function(value) switchValues[id]=value==true;updateCount() end
+        local toggle=g:AddToggle(id,info)
+        table.insert(switches,toggle)
+        return toggle
+    end
+    for i,label in ipairs({"Pet Leveling","Pet Mutation","KG Boosting","Egg Hatching","Specific Hatched Pet","Big Hatched Pets"}) do
+        trackedToggle(alerts,"MHNotification"..i,{Text=label,Default=false})
+    end
+    local rename={
+        ["Create Pet Team"]="Team management",["Level Pet"]="Age progression",["Pet Mutation"]="Mutation targets",
+        ["KG Boosting"]="Weight progression",["Pet Mutation Machine"]="Mutation machine",["Cancel Animation"]="Animation settings",
+        ["Favorite Pets"]="Pet favorites",["Auto Hatch"]="Hatch preferences",["Egg Placement"]="Placement settings",
+        ["Hatching Teams"]="Hatch teams",["Pet Sell"]="Hatch sell filters",["Seeds Shop"]="Seeds",["Gears Shop"]="Gear",
+        ["Egg Shop"]="Eggs",["Event Shop"]="Seasonal stock",["Seed Planting"]="Planting queue",["Trowel Plant"]="Plant movement",
+        ["Shovel Plants"]="Remove plants",["Water Plant"]="Watering",["Fruit Filter"]="Harvest filters",["Sell All Fruit"]="Bulk fruit selling",
+        ["Collect Fruit"]="Harvest queue",["Misc"]="Startup preferences",["FPS Booster"]="Performance preferences",
+        ["Interface & Themes"]="Display & theme",["Server Hopping"]="Server preferences"
+    }
+    local descriptions={
+        ["Level Pet"]="Targets, stages and booster teams",["KG Boosting"]="Weight target and team selection",
+        ["Auto Hatch"]="Egg selection and hatch preferences",["Hatching Teams"]="Configure the team for each hatch stage",
+        ["Seed Planting"]="Seed selection and planting position",["Fruit Filter"]="Mutation and weight filters",
+        ["Create Pet Team"]="Create and organize your presets",["Interface & Themes"]="Personalize the workspace"
+    }
+    local moveToSession={Misc=true,["FPS Booster"]=true}
+    local n,success,failed=0,0,{}
+    local scaleControl,themeControl
+    local scaleSync=false
+    local function resetScale()
+        manualScale=false
+        local v=autoScale()
+        if scaleControl then
+            scaleSync=true;scaleControl:SetValue(v);scaleSync=false
         end
     end
-    local tabs={};local top,sub={},{}
-    for _,t in ipairs(Schema.tabs) do table.insert(t.Parent=="" and top or sub,t) end
-    local function sort(a,b) return a.Order<b.Order end
-    table.sort(top,sort);table.sort(sub,sort)
-    for _,t in ipairs(top) do
-        local has=false;for _,v in ipairs(sub) do if v.Parent==t.key then has=true;break end end
-        tabs[t.key]=window:AddTab({Name=t.Name,Icon=t.Icon,Order=t.Order,Description=t.Description,SubTabs=has})
-    end
-    for _,t in ipairs(sub) do tabs[t.key]=tabs[t.Parent]:AddSubTab({Name=t.Name,Icon=t.Icon,Order=t.Order}) end
-    local function group(t,name,icon,side,collapsed)
-        return tabs[t]:AddGroupbox({Name=name,IconName=icon,Side=side,Collapsed=collapsed==true})
-    end
-    local account=group("account","Key Info","key",1,false)
-    account:AddInput("PreviewKey",{Text="Enter your key",Default="",Placeholder="MAHARLIKAHUB key (preview)",Finished=false})
-    account:AddLabel("Expires: Not connected")
-    account:AddDivider();account:AddLabel("Account: "..(player and player.Name or "Unknown"));account:AddLabel("Game: Grow a Garden 1");account:AddLabel("Status: UI preview",true)
-    local profile=group("account","Player Info","user",2,false)
-    if player then
-        local image=profile:AddImage("PreviewAvatar",{Image="rbxthumb://type=AvatarHeadShot&id="..player.UserId.."&w=150&h=150",Height=85})
-        profile:AddLabel("Welcome, "..player.Name.."!");profile:AddDivider();profile:AddLabel("Username: "..player.Name);profile:AddLabel("Account Age: "..player.AccountAge.." days")
-    end
-    local webhook=group("webhook","Webhook Settings","message-square",1,false)
-    webhook:AddInput("PreviewWebhook",{Text="Discord Webhook",Default="",Placeholder="paste your discord webhook URL here...",Finished=false})
-    webhook:AddInput("PreviewMention",{Text="@mention",Default="",Placeholder="Role ID (e.g. 123456789) or leave empty",Finished=false})
-    webhook:AddButton("Test Webhook",previewAction)
-    local notify=group("webhook","Webhook Notifications","bell",2,false)
-    for i,name in ipairs({"Pet Leveling","Pet Mutation","KG Boosting","Egg Hatching","Specific Hatched Pet","Big Hatched Pets"}) do notify:AddToggle("PreviewNotify"..i,{Text=name,Default=false}) end
-    local n,failed=0,{}
-    local accents={Default=Color3.fromRGB(0,229,138),Ocean=Color3.fromRGB(56,189,248),Amethyst=Color3.fromRGB(167,139,250),Crimson=Color3.fromRGB(244,63,94),Sunset=Color3.fromRGB(251,146,60),Emerald=Color3.fromRGB(16,185,129)}
     local function render(g,c)
-        n+=1;local id="MHPreview_"..n;local info=c.info or {};local kind=c.kind
-        if kind=="Label" then g:AddLabel(c.text,c.wrap==true)
+        local id="MHControl_"..n
+        local info={};for k,v in pairs(c.info or {}) do info[k]=v end
+        local kind=c.kind
+        if kind=="Label" then
+            local label=c.text or ""
+            if label=="Status: Idle" then label="Status: Preview" end
+            g:AddLabel(label,c.wrap==true)
         elseif kind=="Divider" then g:AddDivider()
         elseif kind=="Button" then
-            local fn=previewAction
-            if c.text=="Center Window" then fn=center elseif c.text=="Reset to Auto Scale" then fn=function() userScale=false;autoScale() end end
-            g:AddButton(c.text,fn)
+            local action=previewAction
+            if c.text=="Center Window" then action=center
+            elseif c.text=="Reset to Auto Scale" then action=resetScale end
+            g:AddButton(c.text,action)
+        elseif kind=="Toggle" then
+            info.Tooltip="Preview preference only. No game action is performed."
+            trackedToggle(g,id,info)
+        elseif c.id=="PreviewUIScale" then
+            info.Default=math.floor(Library.DPIScale*100+.5);info.Min=40;info.Max=130
+            info.Callback=function(v) if not scaleSync then manualScale=true;applyScale(v) end end
+            scaleControl=g:AddSlider(id,info)
+        elseif c.id=="UIThemeDropdown" then
+            info.Values=paletteNames;info.Default=activeTheme;info.AllowNull=false
+            info.Callback=setTheme
+            themeControl=g:AddDropdown(id,info)
+        elseif kind=="Dropdown" and type(info.Values)=="table" and next(info.Values)==nil then
+            info.Tooltip="Options require live data. Not connected in the UI preview."
+            g:AddDropdown(id,info)
         else
-            if c.id=="PreviewUIScale" then info.Callback=function(v) userScale=true;Library:SetDPIScale(v);center() end
-            elseif c.id=="UIThemeDropdown" then info.Callback=function(v) if accents[v] then Library.Scheme.AccentColor=accents[v];Library:UpdateColorsUsingRegistry() end end
-            elseif c.id=="HideUIOnExecutionToggle" then info.Callback=function(v) if v then Library:Toggle(false) end end end
             g["Add"..kind](g,id,info)
         end
     end
+    local groupCount=0
     for _,definition in ipairs(Schema.groups) do
-        local g=group(definition.tab,definition.Name,definition.IconName,definition.Side,false)
+        local tab=definition.tab
+        if tab=="managerTab" and (definition.Name=="Cancel Animation" or definition.Name=="Favorite Pets") then tab="petTools" end
+        if tab=="generalTab" and moveToSession[definition.Name] then tab="serverTab" end
+        local g=group(tab,rename[definition.Name] or definition.Name,definition.IconName,definition.Side,descriptions[definition.Name])
+        groupCount=groupCount+1
         for _,control in ipairs(definition.controls) do
+            n=n+1
             local ok,err=pcall(render,g,control)
-            if not ok then table.insert(failed,definition.Name..": "..tostring(err));warn("[MAHARLIKAHUB UI] "..failed[#failed]) end
+            if ok then success=success+1 else
+                table.insert(failed,definition.Name.." / "..tostring(control.id or control.text)..": "..tostring(err))
+                warn("[MAHARLIKAHUB UI] "..failed[#failed])
+            end
         end
-        if definition.Collapsed then g:SetCollapsed(true) end
+        -- Keep each page's first group expanded; collapse large secondary groups.
+        if definition.Collapsed and definition.Name~="Level Pet" and definition.Name~="Interface & Themes" and definition.Name~="Auto Hatch" and definition.Name~="Seed Planting" then g:SetCollapsed(true) end
     end
-    if tabs.teamsTab then
-        local xp=group("teamsTab","XP Team","sparkles",2,false)
-        xp:AddDropdown("PreviewXPTeam",{Text="Select Pets (0/7)",Values={},Multi=true,AllowNull=true});xp:AddButton("Equip Team",previewAction);xp:AddButton("Unequip Team",previewAction)
-        xp:SetCollapsed(true)
-    end
-    -- A local toggle restores the minimized window; no executor or game callbacks.
-    local floating=Instance.new("TextButton");floating.Name="MaharlikaPreviewToggle";floating.Size=UDim2.fromOffset(50,50);floating.Position=UDim2.fromOffset(12,50);floating.BackgroundColor3=Color3.fromRGB(11,15,22);floating.TextColor3=Color3.fromRGB(0,229,138);floating.Text="M";floating.TextSize=22;floating.Font=Enum.Font.GothamBold;floating.Parent=Library.ScreenGui
-    local corner=Instance.new("UICorner",floating);corner.CornerRadius=UDim.new(1,0)
-    local stroke=Instance.new("UIStroke",floating);stroke.Color=Color3.fromRGB(0,229,138);stroke.Thickness=2
-    Library:GiveSignal(floating.Activated:Connect(function() Library:Toggle() end))
-    if tabs.webhook then tabs.webhook:Show() end
-    print(string.format("[MAHARLIKAHUB UI] %d controls attempted, %d control errors. UI preview only.",n,#failed))
-    return {Library=Library,Window=window,Errors=failed}
+    local tools=group("generalTab","Workspace controls","sliders-horizontal",2,"Local interface actions")
+    tools:AddToggle("MHCompactSidebar",{Text="Compact sidebar",Default=window:IsSidebarCompacted(),Callback=function(value) window:SetCompact(value) end})
+    tools:AddButton({Text="Reset preview switches",Icon="rotate-ccw",Func=function()
+        for _,switch in ipairs(switches) do switch:SetValue(false) end
+        updateCount();notice("Preview switches cleared.")
+    end})
+    tools:AddButton({Text="Restore default appearance",Icon="palette",Func=function()
+        if themeControl then themeControl:SetValue("Signature") else setTheme("Signature") end
+        window:SetCompact(false);resetScale()
+    end})
+    tools:AddButton({Text="Close preview",Icon="x",DoubleClick=true,Func=function() Library:Unload() end})
+    local xp=group("teamsTab","XP team","users",2,"Team selection preview")
+    xp:AddDropdown("MHXPTeam",{Text="Select pets (0/7)",Values={},Multi=true,AllowNull=true,Tooltip="No live inventory connected"})
+    xp:AddButton("Equip team",previewAction);xp:AddButton("Unequip team",previewAction)
+    -- A compact branded launcher, draggable on touch or desktop.
+    float=Instance.new("TextButton")
+    float.Name="MaharlikaSignatureLauncher";float.Size=UDim2.fromOffset(58,38);float.Position=UDim2.fromOffset(16,64)
+    float.BackgroundColor3=Library.Scheme.MainColor;float.TextColor3=Library.Scheme.AccentColor
+    float.Text="MH";float.TextSize=17;float.Font=Enum.Font.GothamBold;float.AutoButtonColor=false
+    float.ZIndex=50;float.Active=true;float.Parent=Library.ScreenGui
+    local corner=Instance.new("UICorner",float);corner.CornerRadius=UDim.new(0,10)
+    floatStroke=Instance.new("UIStroke",float);floatStroke.Color=Library.Scheme.AccentColor;floatStroke.Thickness=1.5
+    local dragStart,origin,activeInput,moved
+    Library:GiveSignal(float.InputBegan:Connect(function(input)
+        if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+            dragStart=input.Position;origin=float.Position;activeInput=input;moved=false
+        end
+    end))
+    Library:GiveSignal(UIS.InputChanged:Connect(function(input)
+        if not activeInput then return end
+        if input~=activeInput and (activeInput.UserInputType~=Enum.UserInputType.MouseButton1 or input.UserInputType~=Enum.UserInputType.MouseMovement) then return end
+        local d=input.Position-dragStart
+        if d.Magnitude>5 then moved=true end
+        if moved then
+            local bounds=Library.ScreenGui.AbsoluteSize
+            float.Position=UDim2.fromOffset(math.clamp(origin.X.Offset+d.X,0,math.max(0,bounds.X-float.AbsoluteSize.X)),math.clamp(origin.Y.Offset+d.Y,0,math.max(0,bounds.Y-float.AbsoluteSize.Y)))
+        end
+    end))
+    Library:GiveSignal(UIS.InputEnded:Connect(function(input)
+        if input==activeInput then
+            local click=not moved;activeInput=nil
+            if click then Library:Toggle() end
+        end
+    end))
+    updateCount()
+    coverage:SetText(string.format("%d groups / %d of %d schema controls created",groupCount,success,n))
+    tabs.account:Show()
+    print(string.format("[MAHARLIKAHUB Signature] %d/%d controls created; %d errors. UI-only.",success,n,#failed))
+    return {Library=Library,Window=window,Errors=failed,Controls=success}
 end
