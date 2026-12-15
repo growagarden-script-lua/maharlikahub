@@ -10,10 +10,21 @@ return function(Library, Schema)
         Midnight = {rgb(14,21,32),rgb(24,34,48),rgb(110,173,244),rgb(44,57,76),rgb(235,243,255)},
         Jade = {rgb(17,25,24),rgb(25,37,34),rgb(114,211,172),rgb(46,65,60),rgb(235,248,241)},
         Lavender = {rgb(24,20,32),rgb(36,30,47),rgb(188,162,248),rgb(65,53,81),rgb(248,240,255)},
+        Ocean = {rgb(13,24,31),rgb(22,39,48),rgb(122,218,220),rgb(43,69,77),rgb(235,249,250)},
     }
-    local paletteNames = {"Signature","Midnight","Jade","Lavender"}
+    local paletteNames = {"Signature","Midnight","Jade","Lavender","Ocean"}
     local activeTheme = "Signature"
-    local float, floatStroke, themeLabel
+    local float, floatStroke, themeLabel, window, refreshGlass
+    local themedLabels = {}
+    local function hexColor(color)
+        return string.format("#%02X%02X%02X",math.floor(color.R*255+.5),math.floor(color.G*255+.5),math.floor(color.B*255+.5))
+    end
+    local function brandTitle()
+        return '<font color="#FFFFFF">RONA</font><font color="'..hexColor(Library.Scheme.AccentColor)..'">HUB</font>'
+    end
+    local function themeRichText(value)
+        return (value:gsub('#00[fF][fF]80',hexColor(Library.Scheme.AccentColor)))
+    end
     local function setTheme(name)
         local p = palettes[name]
         if not p then return end
@@ -22,6 +33,12 @@ return function(Library, Schema)
         s.BackgroundColor,s.MainColor,s.AccentColor,s.OutlineColor,s.FontColor = p[1],p[2],p[3],p[4],p[5]
         s.Font = Font.fromEnum(Enum.Font.GothamMedium)
         Library:UpdateColorsUsingRegistry()
+        if window then
+            window:SetBrandTitle(brandTitle())
+            window:SetFooter("RONAHUB  /  "..name:upper().."  /  UI PREVIEW")
+        end
+        if refreshGlass then refreshGlass() end
+        for _,entry in ipairs(themedLabels) do entry.control:SetText(themeRichText(entry.original)) end
         if float then float.BackgroundColor3=p[2];float.TextColor3=p[3];floatStroke.Color=p[3] end
         if themeLabel then themeLabel:SetText("Theme: "..name) end
     end
@@ -30,14 +47,14 @@ return function(Library, Schema)
     local view = camera and camera.ViewportSize or Vector2.new(1280,720)
     local w = math.min(880,math.max(480,view.X-64))
     local h = math.min(560,math.max(320,view.Y-64))
-    local window = Library:CreateWindow({
-        Title='<font color="#FFFFFF">RONA</font><font color="#E8C170">HUB</font>',Footer="UI LAB  /  SIGNATURE  /  LOCAL PREVIEW",
+    window = Library:CreateWindow({
+        Title=brandTitle(),Footer="RONAHUB  /  SIGNATURE  /  UI PREVIEW",
         Size=UDim2.fromOffset(w,h),Center=true,AutoShow=true,Resizable=true,
         CornerRadius=8,Font=Enum.Font.GothamMedium,NotifySide="Right",
         ShowCustomCursor=false,Snapping=true,SnapDistance=18,AlwaysOnTop=true,
         ShowMobileButtons=false,GlobalSearch=true,EnableSidebarResize=true,
-        MinSidebarWidth=130,SidebarCompactWidth=60,MinContainerWidth=256,
-        TabButtonsStyle={FlatRows=true,FitSidebarToTitle=true,DarkSidebar=true,Gap=0,Padding=0,CornerRadius=8,Indicator=true,IndicatorWidth=3,IndicatorHeight=24},
+        MinSidebarWidth=120,SidebarCompactWidth=52,MinContainerWidth=256,
+        TabButtonsStyle={FlatRows=true,FitSidebarToTitle=true,DarkSidebar=false,AccentIcons=true,RowHeight=36,Gap=0,Padding=0,CornerRadius=8,Indicator=true,IndicatorWidth=3,IndicatorHeight=24},
         Animations={ToggleWindow=true,TabSwitch=true,Groupbox=true,Dropdown=true,KeyPicker=true},
         TabTransitionTime=.16,TabSwipeOffset=12,TabSwipeFrom="right"
     })
@@ -76,7 +93,8 @@ return function(Library, Schema)
     local DEFAULT_NAME = "Seaside Couple (Default)"
     local backgroundSources = {[DEFAULT_NAME]=DEFAULT_BACKGROUND}
     local backgroundNames = {DEFAULT_NAME}
-    local backgroundDim = 42
+    local DEFAULT_DIM = 55
+    local backgroundDim = DEFAULT_DIM
     local backgroundInput, backgroundDropdown, dimControl
     local backgroundImage = Instance.new("ImageLabel")
     backgroundImage.Name = "RonaDefaultBackground"
@@ -92,15 +110,17 @@ return function(Library, Schema)
     backgroundImage.Parent = main
     local bgCorner = Instance.new("UICorner",backgroundImage)
     bgCorner.CornerRadius = UDim.new(0,8)
-    local function refreshBackgroundPanels()
+    -- One continuous glass surface; no separate sidebar rectangle.
+    refreshGlass = function()
+        backgroundImage.ImageColor3 = Color3.new(1,1,1):Lerp(Library.Scheme.BackgroundColor,0.08)
         for _,obj in ipairs(main:GetDescendants()) do
             if obj:IsA("Frame") and obj.Name == "GroupboxHolder" then
-                obj.BackgroundTransparency = backgroundImage.Visible and 0.32 or 0.06
+                obj.BackgroundTransparency = backgroundImage.Visible and 0.18 or 0.06
             end
         end
     end
     local function setBackgroundDim(value)
-        backgroundDim = math.clamp(tonumber(value) or 42,10,85)
+        backgroundDim = math.clamp(tonumber(value) or DEFAULT_DIM,10,85)
         backgroundImage.ImageTransparency = backgroundDim/100
     end
     local function resolveBackground(value)
@@ -142,7 +162,7 @@ return function(Library, Schema)
         end
         backgroundImage.Image=asset
         backgroundImage.Visible=true
-        refreshBackgroundPanels()
+        refreshGlass()
         if not quiet then notice("Background applied.") end
         return true
     end
@@ -150,15 +170,15 @@ return function(Library, Schema)
         backgroundRequest=backgroundRequest+1
         backgroundImage.Visible=false
         backgroundImage.Image=""
-        refreshBackgroundPanels()
+        refreshGlass()
         if backgroundInput then backgroundInput:SetValue("") end
         if backgroundDropdown then backgroundDropdown:SetValue(nil) end
     end
     local function restoreBackground()
         if backgroundInput then backgroundInput:SetValue(DEFAULT_BACKGROUND) end
         if backgroundDropdown then backgroundDropdown:SetValue(DEFAULT_NAME) end
-        if dimControl then dimControl:SetValue(42) end
-        setBackgroundDim(42)
+        if dimControl then dimControl:SetValue(DEFAULT_DIM) end
+        setBackgroundDim(DEFAULT_DIM)
         applyBackground(DEFAULT_BACKGROUND,false)
     end
     local function previewAction()
@@ -218,7 +238,7 @@ return function(Library, Schema)
         profile:AddLabel("Account age: "..player.AccountAge.." days")
     end
     local about=group("account","Build status","info",2)
-    about:AddLabel("Signature / UI preview 2.8",true)
+    about:AddLabel("Dark Glass / UI preview 2.9",true)
     local coverage=about:AddLabel("Building controls...",true)
     about:AddLabel("No key system, live inventory or automation callbacks in this build.",true)
     local notif=group("webhook","Webhook setup","message-square",1,"Local preview inputs; do not enter real credentials")
@@ -288,7 +308,7 @@ return function(Library, Schema)
             info.Default=DEFAULT_BACKGROUND
             backgroundInput=g:AddInput(id,info)
         elseif c.id=="PreviewDim" then
-            info.Default=42;info.Min=10;info.Max=85
+            info.Default=DEFAULT_DIM;info.Min=10;info.Max=85
             info.Callback=setBackgroundDim
             dimControl=g:AddSlider(id,info)
         elseif kind=="Button" and c.text=="Apply" then
@@ -310,7 +330,10 @@ return function(Library, Schema)
         elseif kind=="Label" then
             local label=c.text or ""
             if label=="Status: Idle" then label="Status: Preview" end
-            g:AddLabel(label,c.wrap==true)
+            local control=g:AddLabel(themeRichText(label),c.wrap==true)
+            if label:lower():find("#00ff80",1,true) and control then
+                table.insert(themedLabels,{control=control,original=label})
+            end
         elseif kind=="Divider" then g:AddDivider()
         elseif kind=="Button" then
             local action=previewAction
@@ -351,7 +374,7 @@ return function(Library, Schema)
             end
         end
         -- Keep each page's first group expanded; collapse large secondary groups.
-        if definition.Collapsed and definition.Name~="Level Pet" and definition.Name~="Interface & Themes" and definition.Name~="Auto Hatch" and definition.Name~="Seed Planting" then g:SetCollapsed(true) end
+        if definition.Collapsed and definition.Name~="Level Pet" and definition.Name~="Interface & Themes" and definition.Name~="Auto Hatch" and definition.Name~="Seed Planting" and definition.Name~="Custom Background" then g:SetCollapsed(true) end
     end
     local tools=group("generalTab","Workspace controls","sliders-horizontal",2,"Local interface actions")
     tools:AddToggle("MHCompactSidebar",{Text="Compact sidebar",Default=window:IsSidebarCompacted(),Callback=function(value) window:SetCompact(value) end})
@@ -398,6 +421,7 @@ return function(Library, Schema)
         end
     end))
     updateCount()
+    refreshGlass()
     coverage:SetText(string.format("%d groups / %d of %d schema controls created",groupCount,success,n))
     tabs.account:Show()
     task.defer(function()

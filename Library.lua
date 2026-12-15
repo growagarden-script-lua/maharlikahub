@@ -436,6 +436,8 @@ local Templates = {
         TabSwipeFrom = "bottom",
         TabButtonsStyle = {
             FlatRows = false,
+            AccentIcons = false,
+            RowHeight = 40,
             Gap = 4,
             Padding = 8,
             CornerRadius = 9,
@@ -1594,6 +1596,7 @@ function Library:UpdateColorsUsingRegistry()
             end
         end
     end
+    if Library._RefreshWindowModalTheme then Library._RefreshWindowModalTheme() end
 end
 
 function Library:SetDPIScale(DPIScale: number)
@@ -9026,6 +9029,7 @@ do
         if WindowDropdownModal.SearchInput then
             WindowDropdownModal.SearchInput.BackgroundColor3 = Library:GetBetterColor(S.BackgroundColor, 1)
             WindowDropdownModal.SearchInput.TextColor3 = S.FontColor
+            WindowDropdownModal.SearchInput.PlaceholderColor3 = S.FontColor:Lerp(S.BackgroundColor, 0.48)
         end
         if WindowDropdownModal.SearchStroke then
             WindowDropdownModal.SearchStroke.Color = S.OutlineColor
@@ -9075,12 +9079,17 @@ do
                     pEntry.Check.ImageColor3 = S.AccentColor
                 else
                     pEntry.Button.BackgroundTransparency = 1
-                    pEntry.Label.TextColor3 = Color3.fromRGB(164, 174, 198)
+                    pEntry.Label.TextColor3 = S.FontColor:Lerp(S.MainColor, 0.28)
                     pEntry.Label.Font = Enum.Font.Gotham
                     pEntry.Check.Visible = false
                 end
             end
         end
+    end
+
+    Library._RefreshWindowModalTheme = function()
+        SyncWindowModalTheme()
+        if WindowDropdownModal.IsOpen then UpdateWindowModalRowStyles() end
     end
 
     local function GetOrCreateModalRow(index)
@@ -9107,7 +9116,7 @@ do
         label.Position = UDim2.fromOffset(12, 0)
         label.BackgroundTransparency = 1
         label.TextSize = 13
-        label.TextColor3 = Color3.fromRGB(164, 174, 198)
+        label.TextColor3 = Library.Scheme.FontColor:Lerp(Library.Scheme.MainColor, 0.28)
         label.Font = Enum.Font.Gotham
         label.TextXAlignment = Enum.TextXAlignment.Left
         label.ZIndex = 505
@@ -9331,7 +9340,7 @@ do
         local SearchBox = Instance.new("TextBox")
         SearchBox.BackgroundColor3 = Library:GetBetterColor(Library.Scheme.BackgroundColor, 1)
         SearchBox.PlaceholderText = "Search items..."
-        SearchBox.PlaceholderColor3 = Color3.fromRGB(110, 122, 146)
+        SearchBox.PlaceholderColor3 = Library.Scheme.FontColor:Lerp(Library.Scheme.BackgroundColor, 0.48)
         SearchBox.Position = UDim2.fromOffset(12, 46)
         SearchBox.Size = UDim2.new(1, -24, 0, 32)
         SearchBox.Text = ""
@@ -12362,6 +12371,8 @@ function Library:CreateWindow(WindowInfo)
 
     local TabButtonsStyle = WindowInfo.TabButtonsStyle
     local FlatRows = TabButtonsStyle.FlatRows == true
+    local RowHeight = math.clamp(tonumber(TabButtonsStyle.RowHeight) or 40,32,48)
+    local RowPad = math.max(5,math.floor((RowHeight-22)/2))
     local function GetSidebarDividerColor()
         return Library.Scheme.OutlineColor
     end
@@ -13226,6 +13237,15 @@ function Library:CreateWindow(WindowInfo)
         RefreshWindowTitleSize()
     end
 
+    -- Theme-only title formatting must not reset a manually resized sidebar.
+    function Window:SetBrandTitle(Title: string)
+        if Title:gsub("<[^>]+>", "") ~= WindowTitle.Text:gsub("<[^>]+>", "") then
+            return Window:ChangeTitle(Title)
+        end
+        WindowTitle.Text = Title
+        WindowInfo.Title = Title
+    end
+
     function Window:RefreshTitleSize()
         RefreshWindowTitleSize()
     end
@@ -13448,10 +13468,10 @@ function Library:CreateWindow(WindowInfo)
             end
 
             Button.Label.Visible = not IsCompact
-            Button.Padding.PaddingBottom = UDim.new(0, IsCompact and 6 or 9)
+            Button.Padding.PaddingBottom = UDim.new(0, IsCompact and 6 or RowPad)
             Button.Padding.PaddingLeft = UDim.new(0, IsCompact and 6 or 12)
             Button.Padding.PaddingRight = UDim.new(0, IsCompact and 6 or 10)
-            Button.Padding.PaddingTop = UDim.new(0, IsCompact and 6 or 9)
+            Button.Padding.PaddingTop = UDim.new(0, IsCompact and 6 or RowPad)
         end
     end
 
@@ -13602,6 +13622,7 @@ function Library:CreateWindow(WindowInfo)
             end
 
             TabLabel = New("TextLabel", {
+                FontFace = Font.fromEnum(Enum.Font.GothamMedium),
                 AutomaticSize = Enum.AutomaticSize.X,
                 BackgroundTransparency = 1,
                 LayoutOrder = 2,
@@ -13630,7 +13651,7 @@ function Library:CreateWindow(WindowInfo)
                     return Library:GetBetterColor(Library.Scheme.MainColor, 4)
                 end,
                 BackgroundTransparency = 1,
-                Size = UDim2.new(1, 0, 0, 40),
+                Size = UDim2.new(1, 0, 0, RowHeight),
                 Text = "",
                 LayoutOrder = Order,
                 Parent = Tabs,
@@ -13662,13 +13683,14 @@ function Library:CreateWindow(WindowInfo)
                 Parent = TabButton,
             })
             local ButtonPadding = New("UIPadding", {
-                PaddingBottom = UDim.new(0, IsCompact and 6 or 9),
+                PaddingBottom = UDim.new(0, IsCompact and 6 or RowPad),
                 PaddingLeft = UDim.new(0, IsCompact and 6 or 12),
                 PaddingRight = UDim.new(0, IsCompact and 6 or 10),
-                PaddingTop = UDim.new(0, IsCompact and 6 or 9),
+                PaddingTop = UDim.new(0, IsCompact and 6 or RowPad),
                 Parent = ButtonHolder,
             })
             TabLabel = New("TextLabel", {
+                FontFace = Font.fromEnum(Enum.Font.GothamMedium),
                 BackgroundTransparency = 1,
                 Position = UDim2.fromOffset(Icon and 28 or 0, 0),
                 Size = UDim2.new(1, Icon and -28 or 0, 1, 0),
@@ -13682,7 +13704,7 @@ function Library:CreateWindow(WindowInfo)
 
             if Icon then
                 TabIcon = Library:CreateIcon(Icon, {
-                    ImageColor3 = "FontColor",
+                    ImageColor3 = TabButtonsStyle.AccentIcons and "AccentColor" or "FontColor",
                     ImageTransparency = 0.28,
                     Size = UDim2.fromOffset(18, 18),
                     AnchorPoint = Vector2.new(0, 0.5),
@@ -15017,18 +15039,13 @@ function Library:CreateWindow(WindowInfo)
                 end
                 TabLabel.FontFace = Font.fromEnum(Active and Enum.Font.GothamBold or Enum.Font.GothamMedium)
                 TweenService:Create(TabLabel, Library.TweenInfo, {
-                    TextColor3 = Library.Scheme.FontColor,
                     TextTransparency = Active and 0 or 0.25,
                 }):Play()
                 if TabIcon then
-                    if Library.Registry[TabIcon] then
-                        local iconColorProp = TabIcon:IsA("TextLabel") and "TextColor3" or "ImageColor3"
-                        Library.Registry[TabIcon][iconColorProp] = Active and "AccentColor" or "FontColor"
-                    end
-                    TweenIcon(TabIcon, {
-                        ImageColor3 = Active and Library.Scheme.AccentColor or Library.Scheme.FontColor,
-                        ImageTransparency = Active and 0 or 0.28,
-                    })
+                    -- Register the current theme key, not a concrete RGB tween target.
+                    local colorKey = (Active or TabButtonsStyle.AccentIcons) and "AccentColor" or "FontColor"
+                    SetIconProperties(TabIcon, { ImageColor3 = colorKey })
+                    TweenIcon(TabIcon, { ImageTransparency = Active and 0 or 0.28 })
                 end
             end
             if TabIndicator then
