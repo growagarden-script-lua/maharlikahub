@@ -1,0 +1,18 @@
+{
+  "name": "ZanjiHubStandalone",
+  "tree": {
+    "$className": "DataModel",
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "ZanjiHubStandalone": {
+          "$className": "Folder",
+          "studio": { "$path": "studio.client.lua" },
+          "main": { "$path": "main.lua" },
+          "global_ui": { "$path": "global_ui.lua" },
+          "Library": { "$path": "Library.lua" },
+          "source": { "$path": "source.lua" }
+        }
+      }
+    }
+  }
+}
