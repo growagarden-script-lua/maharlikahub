@@ -12400,6 +12400,7 @@ function Library:CreateWindow(WindowInfo)
     local MainFrame
     local DividerLine
     local HeaderDividerLine
+    local SidebarBackdrop
     local TitleHolder
     local WindowTitle
     local WindowIcon
@@ -12426,6 +12427,7 @@ function Library:CreateWindow(WindowInfo)
 
     -- Optional title-fitted sidebar: all separators and the content use the same width.
     local FitSidebarToTitle = FlatRows and TabButtonsStyle.FitSidebarToTitle == true
+    local PreferredSidebarWidth = WindowInfo.MinSidebarWidth
     local TitlePaddingLeft = 14
     local TitlePaddingRight = FitSidebarToTitle and 6 or 8
     local TitleFont = Font.fromEnum(Enum.Font.GothamBold)
@@ -12434,7 +12436,7 @@ function Library:CreateWindow(WindowInfo)
         local CleanText = tostring(WindowInfo.Title or ""):gsub("<[^>]+>", "")
         local TextWidth, TextHeight = Library:GetTextBounds(CleanText, TitleFont, TitleTextSize, 4096)
         local IconWidth = WindowInfo.Icon and (WindowInfo.IconSize.X.Offset + 8) or 0
-        return math.ceil(TitlePaddingLeft + IconWidth + TextWidth + 2 + TitlePaddingRight), TextHeight
+        return math.max(PreferredSidebarWidth, math.ceil(TitlePaddingLeft + IconWidth + TextWidth + 2 + TitlePaddingRight)), TextHeight
     end
     local InitialLeftWidth = math.clamp(math.ceil(WindowInfo.Size.X.Offset * 0.24), 152, 184)
     local HeaderLineY = 48
@@ -12705,6 +12707,28 @@ function Library:CreateWindow(WindowInfo)
         )
         Library:AddOutline(MainFrame)
 
+        -- A single unboxed, theme-aware sidebar surface below the title and tabs.
+        -- Created before controls so they retain their original rendering and hit areas.
+        if FlatRows and TabButtonsStyle.DarkSidebar == true then
+            SidebarBackdrop = New("Frame", {
+                Name = "SidebarBackdrop",
+                BackgroundColor3 = function()
+                    return Library.Scheme.BackgroundColor:Lerp(Color3.new(0, 0, 0), 0.12)
+                end,
+                BackgroundTransparency = 0.13,
+                BorderSizePixel = 0,
+                Position = UDim2.fromOffset(0, 0),
+                Size = UDim2.new(0, InitialLeftWidth, 1, -21),
+                Active = false,
+                ZIndex = 1,
+                Parent = MainFrame,
+            })
+            New("UICorner", {
+                CornerRadius = UDim.new(0, WindowInfo.CornerRadius),
+                Parent = SidebarBackdrop,
+            })
+        end
+
         DividerLine = New("Frame", {
             BackgroundColor3 = GetSidebarDividerColor,
             BackgroundTransparency = FlatRows and 0.38 or 1,
@@ -12814,7 +12838,7 @@ function Library:CreateWindow(WindowInfo)
             WindowIcon = New("TextLabel", {
                 BackgroundTransparency = 1,
                 Size = WindowInfo.IconSize,
-                Text = WindowInfo.Title:sub(1, 1),
+                Text = (WindowInfo.Title:gsub("<[^>]+>", "")):sub(1, 1),
                 TextScaled = true,
                 Visible = false,
                 Parent = TitleHolder,
@@ -13447,6 +13471,9 @@ function Library:CreateWindow(WindowInfo)
         Width = math.clamp(Width, 48, math.max(48, MainFrame.Size.X.Offset - WindowInfo.MinContainerWidth - 1))
 
         DividerLine.Position = UDim2.fromOffset(Width, 0)
+        if SidebarBackdrop then
+            SidebarBackdrop.Size = UDim2.new(0, Width, 1, -21)
+        end
         if HeaderDividerLine then
             HeaderDividerLine.Size = UDim2.fromOffset(Width, 1)
         end

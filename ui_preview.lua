@@ -31,13 +31,13 @@ return function(Library, Schema)
     local w = math.min(880,math.max(480,view.X-64))
     local h = math.min(560,math.max(320,view.Y-64))
     local window = Library:CreateWindow({
-        Title="RONAHUB",Footer="UI LAB  /  SIGNATURE  /  LOCAL PREVIEW",
+        Title='<font color="#FFFFFF">RONA</font><font color="#E8C170">HUB</font>',Footer="UI LAB  /  SIGNATURE  /  LOCAL PREVIEW",
         Size=UDim2.fromOffset(w,h),Center=true,AutoShow=true,Resizable=true,
         CornerRadius=8,Font=Enum.Font.GothamMedium,NotifySide="Right",
         ShowCustomCursor=false,Snapping=true,SnapDistance=18,AlwaysOnTop=true,
         ShowMobileButtons=false,GlobalSearch=true,EnableSidebarResize=true,
-        MinSidebarWidth=154,SidebarCompactWidth=60,MinContainerWidth=256,
-        TabButtonsStyle={FlatRows=true,FitSidebarToTitle=true,Gap=0,Padding=0,CornerRadius=8,Indicator=true,IndicatorWidth=3,IndicatorHeight=24},
+        MinSidebarWidth=130,SidebarCompactWidth=60,MinContainerWidth=256,
+        TabButtonsStyle={FlatRows=true,FitSidebarToTitle=true,DarkSidebar=true,Gap=0,Padding=0,CornerRadius=8,Indicator=true,IndicatorWidth=3,IndicatorHeight=24},
         Animations={ToggleWindow=true,TabSwitch=true,Groupbox=true,Dropdown=true,KeyPicker=true},
         TabTransitionTime=.16,TabSwipeOffset=12,TabSwipeFrom="right"
     })
@@ -218,7 +218,7 @@ return function(Library, Schema)
         profile:AddLabel("Account age: "..player.AccountAge.." days")
     end
     local about=group("account","Build status","info",2)
-    about:AddLabel("Signature / UI preview 2.7",true)
+    about:AddLabel("Signature / UI preview 2.8",true)
     local coverage=about:AddLabel("Building controls...",true)
     about:AddLabel("No key system, live inventory or automation callbacks in this build.",true)
     local notif=group("webhook","Webhook setup","message-square",1,"Local preview inputs; do not enter real credentials")
