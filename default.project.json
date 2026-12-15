@@ -6,12 +6,27 @@
       "StarterPlayerScripts": {
         "MAHARLIKAHUB": {
           "$className": "Folder",
-          "studio": { "$path": "studio.client.lua" },
-          "main": { "$path": "main.lua" },
-          "global_ui": { "$path": "global_ui.lua" },
-          "Library": { "$path": "Library.lua" },
-          "source": { "$path": "source.lua" }
+          "studio": {
+            "$path": "studio.client.lua"
+          },
+          "main": {
+            "$path": "main.lua"
+          },
+          "global_ui": {
+            "$path": "global_ui.lua"
+          },
+          "Library": {
+            "$path": "Library.lua"
+          },
+          "source": {
+            "$path": "source.lua"
+          }
         }
+      }
+    },
+    "ServerScriptService": {
+      "MAHARLIKAHUBGarden": {
+        "$path": "garden.server.lua"
       }
     }
   }

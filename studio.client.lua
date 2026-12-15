@@ -7,5 +7,5 @@ local function loadModule(name)
     assert(module, "Missing module: " .. name)
     return require(module)
 end
-local ok, err = pcall(function() loadModule("main.lua")(loadModule, "1.0.0") end)
+local ok, err = pcall(function() loadModule("main.lua")(loadModule, "1.2.0") end)
 if not ok then warn("[MAHARLIKAHUB] Startup failed: " .. tostring(err)) end

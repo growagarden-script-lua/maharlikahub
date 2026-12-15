@@ -1,7 +1,7 @@
 -- MAHARLIKAHUB Standalone | optional raw-source bootstrap for a compatible, authorized Lua host.
 -- In Roblox Studio, use studio.client.lua instead.
 local BASE = "https://raw.githubusercontent.com/growagarden-script-lua/maharlikahub/refs/heads/main/"
-local VERSION = "1.0.0"
+local VERSION = "1.2.0"
 local allowed = { ["main.lua"] = true, ["global_ui.lua"] = true, ["Library.lua"] = true, ["source.lua"] = true }
 local cache, loading = {}, {}
 
