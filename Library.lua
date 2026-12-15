@@ -435,6 +435,7 @@ local Templates = {
         TabSwipeOffset = 26,
         TabSwipeFrom = "bottom",
         TabButtonsStyle = {
+            FlatRows = false,
             Gap = 4,
             Padding = 8,
             CornerRadius = 9,
@@ -12360,6 +12361,10 @@ function Library:CreateWindow(WindowInfo)
     WindowInfo.CornerRadius = math.min(WindowInfo.CornerRadius, 20)
 
     local TabButtonsStyle = WindowInfo.TabButtonsStyle
+    local FlatRows = TabButtonsStyle.FlatRows == true
+    local function GetSidebarDividerColor()
+        return Library.Scheme.OutlineColor
+    end
 
     --// Old Naming \\--
     if WindowInfo.Compact ~= nil then
@@ -12394,6 +12399,7 @@ function Library:CreateWindow(WindowInfo)
     local IsDefaultSearchbarSize = WindowInfo.SearchbarSize == UDim2.fromScale(1, 1)
     local MainFrame
     local DividerLine
+    local HeaderDividerLine
     local TitleHolder
     local WindowTitle
     local WindowIcon
@@ -12418,7 +12424,26 @@ function Library:CreateWindow(WindowInfo)
         AvoidCoreGui = WindowInfo.SnapAvoidCoreGui,
     }
 
+    -- Optional title-fitted sidebar: all separators and the content use the same width.
+    local FitSidebarToTitle = FlatRows and TabButtonsStyle.FitSidebarToTitle == true
+    local TitlePaddingLeft = 14
+    local TitlePaddingRight = FitSidebarToTitle and 6 or 8
+    local TitleFont = Font.fromEnum(Enum.Font.GothamBold)
+    local TitleTextSize = 18
+    local function MeasureTitle()
+        local CleanText = tostring(WindowInfo.Title or ""):gsub("<[^>]+>", "")
+        local TextWidth, TextHeight = Library:GetTextBounds(CleanText, TitleFont, TitleTextSize, 4096)
+        local IconWidth = WindowInfo.Icon and (WindowInfo.IconSize.X.Offset + 8) or 0
+        return math.ceil(TitlePaddingLeft + IconWidth + TextWidth + 2 + TitlePaddingRight), TextHeight
+    end
     local InitialLeftWidth = math.clamp(math.ceil(WindowInfo.Size.X.Offset * 0.24), 152, 184)
+    local HeaderLineY = 48
+    if FitSidebarToTitle then
+        local FittedWidth, TextHeight = MeasureTitle()
+        WindowInfo.MinSidebarWidth = FittedWidth
+        InitialLeftWidth = math.clamp(FittedWidth, 48, math.max(48, WindowInfo.Size.X.Offset - WindowInfo.MinContainerWidth - 1))
+        HeaderLineY = math.clamp(math.ceil((48 + TextHeight) / 2) + 5, 1, 47)
+    end
     local IsCompact = WindowInfo.SidebarCompacted
     local LastExpandedWidth = InitialLeftWidth
     local RefreshWindowTitleSize
@@ -12681,11 +12706,12 @@ function Library:CreateWindow(WindowInfo)
         Library:AddOutline(MainFrame)
 
         DividerLine = New("Frame", {
-            BackgroundColor3 = "OutlineColor",
-            BackgroundTransparency = 1,
+            BackgroundColor3 = GetSidebarDividerColor,
+            BackgroundTransparency = FlatRows and 0.38 or 1,
+            BorderSizePixel = 0,
             Position = UDim2.fromOffset(InitialLeftWidth, 0),
             Size = UDim2.new(0, 1, 1, -21),
-            Visible = false,
+            Visible = FlatRows,
             Parent = MainFrame,
             ZIndex = 2
         })
@@ -12747,6 +12773,19 @@ function Library:CreateWindow(WindowInfo)
         })
         Library:MakeDraggable(MainFrame, TopBar, false, true, WindowSnapConfig)
 
+        if FlatRows then
+            HeaderDividerLine = New("Frame", {
+                Name = "SidebarHeaderDivider",
+                BackgroundColor3 = GetSidebarDividerColor,
+                BackgroundTransparency = 0.38,
+                BorderSizePixel = 0,
+                Position = UDim2.fromOffset(0, HeaderLineY),
+                Size = UDim2.fromOffset(InitialLeftWidth, 1),
+                ZIndex = 2,
+                Parent = MainFrame,
+            })
+        end
+
         --// Title \\--
         TitleHolder = New("Frame", {
             BackgroundTransparency = 1,
@@ -12754,8 +12793,8 @@ function Library:CreateWindow(WindowInfo)
             Parent = TopBar,
         })
         New("UIPadding", {
-            PaddingLeft = UDim.new(0, 14),
-            PaddingRight = UDim.new(0, 8),
+            PaddingLeft = UDim.new(0, TitlePaddingLeft),
+            PaddingRight = UDim.new(0, TitlePaddingRight),
             Parent = TitleHolder,
         })
         New("UIListLayout", {
@@ -12784,11 +12823,11 @@ function Library:CreateWindow(WindowInfo)
 
         WindowTitle = New("TextLabel", {
             BackgroundTransparency = 1,
-            FontFace = Font.fromEnum(Enum.Font.GothamBold),
+            FontFace = TitleFont,
             RichText = true,
             Size = UDim2.fromOffset(0, 0),
             Text = WindowInfo.Title,
-            TextSize = 18,
+            TextSize = TitleTextSize,
             TextTruncate = Enum.TextTruncate.AtEnd,
             TextXAlignment = Enum.TextXAlignment.Left,
             TextYAlignment = Enum.TextYAlignment.Center,
@@ -12801,9 +12840,10 @@ function Library:CreateWindow(WindowInfo)
                 IconWidth = WindowIcon.Size.X.Offset + 8
             end
 
-            local MaxWidth = math.max(0, (TitleHolder.AbsoluteSize.X / Library.DPIScale) - IconWidth - 18)
+            local HolderWidth = TitleHolder.Size.X.Offset
+            local MaxWidth = math.max(0, (FitSidebarToTitle and HolderWidth or (TitleHolder.AbsoluteSize.X / Library.DPIScale)) - IconWidth - (FitSidebarToTitle and (TitlePaddingLeft + TitlePaddingRight) or 18))
             local CleanText = tostring(WindowTitle.Text or ""):gsub("<[^>]+>", "")
-            local NaturalWidth = Library:GetTextBounds(CleanText, WindowTitle.FontFace, WindowTitle.TextSize) + 8
+            local NaturalWidth = Library:GetTextBounds(CleanText, WindowTitle.FontFace, WindowTitle.TextSize, 4096) + (FitSidebarToTitle and 2 or 8)
             WindowTitle.Size = UDim2.new(0, math.min(NaturalWidth, MaxWidth), 1, 0)
         end
         RefreshWindowTitleSize()
@@ -13077,15 +13117,16 @@ function Library:CreateWindow(WindowInfo)
             BackgroundColor3 = function()
                 return Library:GetBetterColor(Library.Scheme.BackgroundColor, 2)
             end,
-            BackgroundTransparency = 0.12,
+            BackgroundTransparency = FlatRows and 1 or 0.12,
             CanvasSize = UDim2.fromScale(0, 0),
-            Position = UDim2.fromOffset(10, 52),
+            Position = UDim2.fromOffset(FlatRows and 0 or 10, 52),
             ScrollBarImageTransparency = 1,
             ScrollBarThickness = 0,
-            Size = UDim2.new(0, InitialLeftWidth - 10, 1, -86),
+            Size = UDim2.new(0, InitialLeftWidth - (FlatRows and 0 or 10), 1, -86),
             Parent = MainFrame,
         })
-        New("UICorner", {
+        if not FlatRows then
+            New("UICorner", {
             CornerRadius = UDim.new(0, 12),
             Parent = Tabs,
         })
@@ -13095,15 +13136,16 @@ function Library:CreateWindow(WindowInfo)
             Transparency = 0.25,
             Parent = Tabs,
         })
+        end
         New("UIListLayout", {
-            Padding = UDim.new(0, math.max(4, TabButtonsStyle.Gap)),
+            Padding = UDim.new(0, FlatRows and 0 or math.max(4, TabButtonsStyle.Gap)),
             Parent = Tabs,
         })
         New("UIPadding", {
-            PaddingBottom = UDim.new(0, math.max(8, TabButtonsStyle.Padding)),
-            PaddingLeft = UDim.new(0, math.max(8, TabButtonsStyle.Padding)),
-            PaddingRight = UDim.new(0, math.max(8, TabButtonsStyle.Padding)),
-            PaddingTop = UDim.new(0, math.max(8, TabButtonsStyle.Padding)),
+            PaddingBottom = UDim.new(0, FlatRows and 0 or math.max(8, TabButtonsStyle.Padding)),
+            PaddingLeft = UDim.new(0, FlatRows and 0 or math.max(8, TabButtonsStyle.Padding)),
+            PaddingRight = UDim.new(0, FlatRows and 0 or math.max(8, TabButtonsStyle.Padding)),
+            PaddingTop = UDim.new(0, FlatRows and 0 or math.max(8, TabButtonsStyle.Padding)),
             Parent = Tabs,
         })
 
@@ -13145,6 +13187,18 @@ function Library:CreateWindow(WindowInfo)
 
         WindowTitle.Text = title
         WindowInfo.Title = title
+        if FitSidebarToTitle then
+            local FittedWidth, TextHeight = MeasureTitle()
+            WindowInfo.MinSidebarWidth = FittedWidth
+            LastExpandedWidth = FittedWidth
+            HeaderLineY = math.clamp(math.ceil((48 + TextHeight) / 2) + 5, 1, 47)
+            if HeaderDividerLine then
+                HeaderDividerLine.Position = UDim2.fromOffset(0, HeaderLineY)
+            end
+            if not IsCompact then
+                Window:SetSidebarWidth(FittedWidth)
+            end
+        end
         RefreshWindowTitleSize()
     end
 
@@ -13390,13 +13444,16 @@ function Library:CreateWindow(WindowInfo)
     end
 
     function Window:SetSidebarWidth(Width)
-        Width = math.clamp(Width, 48, MainFrame.Size.X.Offset - WindowInfo.MinContainerWidth - 1)
+        Width = math.clamp(Width, 48, math.max(48, MainFrame.Size.X.Offset - WindowInfo.MinContainerWidth - 1))
 
         DividerLine.Position = UDim2.fromOffset(Width, 0)
+        if HeaderDividerLine then
+            HeaderDividerLine.Size = UDim2.fromOffset(Width, 1)
+        end
 
         TitleHolder.Size = UDim2.new(0, Width, 1, 0)
         RightWrapper.Size = UDim2.new(1, -Width - 68, 0, 32)
-        Tabs.Size = UDim2.new(0, math.max(40, Width - 10), 1, -86)
+        Tabs.Size = UDim2.new(0, math.max(40, Width - (FlatRows and 0 or 10)), 1, -86)
         Container.Size = UDim2.new(1, -Width - 20, 1, -86)
 
         if WindowInfo.EnableCompacting then
@@ -16484,7 +16541,7 @@ function Library:CreateWindow(WindowInfo)
         })
         SidebarGrabber.MouseEnter:Connect(function()
             TweenService:Create(DividerLine, Library.TweenInfo, {
-                BackgroundColor3 = Library:GetLighterColor(Library.Scheme.OutlineColor),
+                BackgroundColor3 = Library:GetLighterColor(GetSidebarDividerColor()),
             }):Play()
         end)
         SidebarGrabber.MouseLeave:Connect(function()
@@ -16492,7 +16549,7 @@ function Library:CreateWindow(WindowInfo)
                 return
             end
             TweenService:Create(DividerLine, Library.TweenInfo, {
-                BackgroundColor3 = Library.Scheme.OutlineColor,
+                BackgroundColor3 = GetSidebarDividerColor(),
             }):Play()
         end)
 
@@ -16514,7 +16571,7 @@ function Library:CreateWindow(WindowInfo)
 
                 Library.CantDragForced = false
                 TweenService:Create(DividerLine, Library.TweenInfo, {
-                    BackgroundColor3 = Library.Scheme.OutlineColor,
+                    BackgroundColor3 = GetSidebarDividerColor(),
                 }):Play()
 
                 Dragging = false

@@ -37,7 +37,7 @@ return function(Library, Schema)
         ShowCustomCursor=false,Snapping=true,SnapDistance=18,AlwaysOnTop=true,
         ShowMobileButtons=false,GlobalSearch=true,EnableSidebarResize=true,
         MinSidebarWidth=154,SidebarCompactWidth=60,MinContainerWidth=256,
-        TabButtonsStyle={Gap=7,Padding=9,CornerRadius=8,Indicator=true,IndicatorWidth=3,IndicatorHeight=24},
+        TabButtonsStyle={FlatRows=true,FitSidebarToTitle=true,Gap=0,Padding=0,CornerRadius=8,Indicator=true,IndicatorWidth=3,IndicatorHeight=24},
         Animations={ToggleWindow=true,TabSwitch=true,Groupbox=true,Dropdown=true,KeyPicker=true},
         TabTransitionTime=.16,TabSwipeOffset=12,TabSwipeFrom="right"
     })
@@ -63,7 +63,6 @@ return function(Library, Schema)
         return math.clamp(value,40,130)
     end
     autoScale()
-    if window.SetSidebarWidth and w>=650 then window:SetSidebarWidth(190) end
     if camera then
         Library:GiveSignal(camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
             if not manualScale then autoScale() end
@@ -129,7 +128,7 @@ return function(Library, Schema)
         profile:AddLabel("Account age: "..player.AccountAge.." days")
     end
     local about=group("account","Build status","info",2)
-    about:AddLabel("Signature / UI preview 2.0",true)
+    about:AddLabel("Signature / UI preview 2.2",true)
     local coverage=about:AddLabel("Building controls...",true)
     about:AddLabel("No key system, live inventory or automation callbacks in this build.",true)
     local notif=group("webhook","Webhook setup","message-square",1,"Local preview inputs; do not enter real credentials")
