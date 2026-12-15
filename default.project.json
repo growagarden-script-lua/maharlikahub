@@ -1,10 +1,10 @@
 {
-  "name": "ZanjiHubStandalone",
+  "name": "MAHARLIKAHUB",
   "tree": {
     "$className": "DataModel",
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "ZanjiHubStandalone": {
+        "MAHARLIKAHUB": {
           "$className": "Folder",
           "studio": { "$path": "studio.client.lua" },
           "main": { "$path": "main.lua" },
